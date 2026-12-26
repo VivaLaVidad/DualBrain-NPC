@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dualbrain-npc"
-version = "1.0.0"
-description = "60FPS Frame-Budgeted System-1/System-2 Game NPC Engine: Sub-0.2ms Utility/StateTree Reflex + Async LLM Planner, World-Fact Anti-Hallucination Guard & Ebbinghaus Memory"
+version = "1.2.0"
+description = "60FPS Frame-Budgeted System-1/System-2 Game NPC Engine: Sub-0.2ms Utility/StateTree Reflex, Async OpenAI/Qwen LLM Adapter with 3-Strike Circuit Breaker, World-Fact Guard, Ebbinghaus Memory & Squad Blackboard"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
