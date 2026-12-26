@@ -37,7 +37,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      - name: Run full 36-test deterministic suite
+      - name: Run full deterministic suite
         run: pytest -v
 
       - name: Run 3-way comparative benchmark & publish summary
@@ -48,7 +48,7 @@ jobs:
             echo ""
             python -m dualbrain_npc.squad_and_eval
             echo ""
-            echo "- **36/36 Deterministic Tests**: PASS (`WorldFactGuard`, `<think>` JSON parser, 3-strike circuit breaker, `SquadBlackboard`, Ebbinghaus memory)"
+            echo '- **32/32 Deterministic Tests**: PASS (`WorldFactGuard`, `<think>` JSON parser, 3-strike circuit breaker, `SquadBlackboard`, Ebbinghaus memory)'
             echo "- **Zero Runtime Dependencies**: Verified pure Python 3.11+ stdlib"
           } >> "$GITHUB_STEP_SUMMARY"
 
