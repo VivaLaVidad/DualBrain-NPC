@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dualbrain-npc"
+version = "1.0.0"
+description = "60FPS Frame-Budgeted System-1/System-2 Game NPC Engine: Sub-0.2ms Utility/StateTree Reflex + Async LLM Planner, World-Fact Anti-Hallucination Guard & Ebbinghaus Memory"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0,<9.0"]
+
+[tool.setuptools.packages.find]
+include = ["dualbrain_npc*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
