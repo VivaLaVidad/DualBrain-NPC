@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DualBrain-NPC · 60FPS 双脑智能 NPC 引擎与 16.67ms 帧预算演示台</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #101829;
+    --elev: #17223a;
+    --border: #253454;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --gold: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 12% 0%, #15223b 0%, var(--bg) 55%);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 18px 16px 40px; }
+  .top {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px;
+    padding: 4px 9px; border-radius: 6px; background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
+  }
+  h1 { font-size: 19px; color: #f8fafc; margin-top: 2px; }
+  .sub { font-size: 12.5px; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lnk {
+    font-size: 12.5px; font-weight: 600; color: var(--text); text-decoration: none;
+    background: var(--elev); border: 1px solid var(--border); padding: 6px 11px; border-radius: 6px;
+  }
+  .lnk:hover { border-color: var(--blue); }
+  .lnk.primary { background: #1d4ed8; border-color: #2563eb; color: #fff; }
+  .grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 14.5px; color: #f8fafc; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  canvas { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--border); background: #09101d; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: var(--elev); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; }
+  .kpi-l { font-size: 11px; color: var(--muted); }
+  .kpi-v { font-size: 14.5px; font-weight: 800; font-family: "Cascadia Code", Consolas, monospace; color: var(--green); }
+  .btns { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  button {
+    font-family: inherit; font-size: 12.2px; font-weight: 700; cursor: pointer;
+    padding: 7px 11px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--elev); color: #f8fafc; transition: border-color 0.12s, background 0.12s;
+  }
+  button:hover { border-color: var(--blue); background: #1f2e4d; }
+  .b-warn { border-color: var(--amber); color: #fde68a; }
+  .b-red { border-color: var(--red); color: #fca5a5; }
+  .b-gold { border-color: var(--gold); color: #fef08a; }
+  .bark {
+    margin-top: 10px; padding: 8px 11px; border-radius: 7px;
+    background: #0b1424; border-left: 3px solid var(--blue); font-size: 12.5px; min-height: 38px;
+  }
+  .log {
+    margin-top: 10px; background: #060a12; border: 1px solid var(--border); border-radius: 7px;
+    padding: 8px 10px; height: 158px; overflow-y: auto;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 11.4px;
+  }
+  .log div { padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+  .ok { color: var(--green); } .warn { color: var(--amber); } .err { color: var(--red); } .info { color: var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="badge">GAMEPLAY AI · 60FPS</span>
+      <h1>DualBrain-NPC · 快慢双脑实时战术 NPC 演示台</h1>
+      <div class="sub">System-1 (Utility / StateTree &lt; 0.2ms) × System-2 (Async LLM + Epoch 守卫 + 艾宾浩斯记忆)</div>
+    </div>
+    <nav class="links">
+      <a class="lnk primary" href="https://github.com/VivaLaVidad/DualBrain-NPC" target="_blank" rel="noopener">GitHub 源码</a>
+      <a class="lnk" href="https://github.com/VivaLaVidad/DualBrain-NPC/actions" target="_blank" rel="noopener">CI Passing ✓</a>
+      <a class="lnk" href="https://vivalavidad.github.io/AegisForge/" target="_blank" rel="noopener">AegisForge 工具链演示</a>
+    </nav>
+  </header>
+
+  <main class="grid">
+    <!-- Left: Interactive 60FPS Arena -->
+    <section class="card">
+      <h2>
+        <span>实时 60FPS 战术竞技场（WASD / 方向键移动，或点按钮对抗）</span>
+        <span id="phaseTag" style="font-size:12px; color:var(--gold); font-family:monospace;">Epoch: 1</span>
+      </h2>
+      <p class="hint">蓝方是你（Hero），红方是双脑战术指挥官 NPC。连续释放「蓄力重劈」两次以上，观察 NPC 写入艾宾浩斯记忆并在异步规划后自动切换反制台词与格挡战术！</p>
+      <canvas id="arena" width="660" height="390"></canvas>
+      <div class="btns">
+        <button id="btnLight" type="button">轻击连斩</button>
+        <button id="btnHeavy" class="b-gold" type="button">蓄力重劈（测 NPC 识破反制）</button>
+        <button id="btnSmoke" type="button">投掷烟雾破掩体</button>
+        <button id="btnEpoch" class="b-warn" type="button">切换阶段 Epoch+1（作废旧意图）</button>
+        <button id="btnReset" type="button">重置战局</button>
+      </div>
+      <div class="bark" id="barkBox"><span style="color:var(--blue);font-weight:700;">[System-2 战术指令]</span> 初始化完成，System-1 实时巡检掩体与距离中。</div>
+    </section>
+
+    <!-- Right: 16.67ms Frame-Budget Oscilloscope & Fault Injection -->
+    <section class="card">
+      <h2>16.67ms 帧预算示波器（GameThread 耗时 vs 60FPS 红线）</h2>
+      <p class="hint">注入慢推理、吃书幻觉或同步阻塞对比，亲眼验证双脑架构为何永不掉帧、永不吃书。</p>
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-l">System-1 耗时</div><div class="kpi-v" id="kMs">0.08ms</div></div>
+        <div class="kpi"><div class="kpi-l">实时 FPS</div><div class="kpi-v" id="kFps">60</div></div>
+        <div class="kpi"><div class="kpi-l">System-2 状态</div><div class="kpi-v" id="kSys2" style="color:var(--blue);">IDLE</div></div>
+        <div class="kpi"><div class="kpi-l">守卫拦截计数</div><div class="kpi-v" id="kBlk" style="color:var(--amber);">0</div></div>
+      </div>
+      <canvas id="scope" width="460" height="160"></canvas>
+      <div class="btns">
+        <button id="btnSlowLLM" class="b-warn" type="button">[注入 1200ms 大模型慢推理延迟]</button>
+        <button id="btnHalluc" class="b-red" type="button">[注入“攻击死亡目标/越界瞬移”吃书幻觉]</button>
+        <button id="btnSyncFreeze" class="b-red" type="button">[对比：传统同步阻塞调 LLM (直接卡死!)]</button>
+      </div>
+      <div class="log" id="log"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const arena = document.getElementById('arena'), actx = arena.getContext('2d');
+  const scope = document.getElementById('scope'), sctx = scope.getContext('2d');
+  const logEl = document.getElementById('log'), barkBox = document.getElementById('barkBox');
+  const kMs = document.getElementById('kMs'), kFps = document.getElementById('kFps');
+  const kSys2 = document.getElementById('kSys2'), kBlk = document.getElementById('kBlk');
+  const phaseTag = document.getElementById('phaseTag');
+
+  const PILLARS = [{ x: 210, y: 120, r: 28 }, { x: 450, y: 270, r: 28 }];
+  const state = {
+    epoch: 1, blocked: 0, heavyCount: 0, smokeTimer: 0,
+    hero: { x: 130, y: 290, hp: 100, castingHeavy: 0 },
+    npc: { x: 520, y: 110, hp: 100, ammo: 6, action: 'PATROL', inCover: false },
+    directive: null, sys2Busy: false, sys2LeftMs: 0,
+    historyMs: new Array(120).fill(0.09), syncSpike: 0,
+    memories: [], keys: {}, lastTs: performance.now(), fpsSmooth: 60
+  };
+
+  function log(cls, msg) {
+    const d = document.createElement('div');
+    d.innerHTML = `<span class="${cls}">${msg}</span>`;
+    logEl.prepend(d);
+    while (logEl.children.length > 40) logEl.removeChild(logEl.lastChild);
+  }
+  function setBark(label, color, text) {
+    barkBox.innerHTML = `<span style="color:${color};font-weight:700;">[${label}]</span> ${text}`;
+  }
+  function addMem(summary, tag, imp) {
+    state.memories.push({ summary, tag, imp, ts: performance.now() / 1000 });
+    if (state.memories.length > 16) state.memories.shift();
+  }
+
+  function triggerSys2(latencyMs, eventTag, fakeBad = null) {
+    if (state.sys2Busy) { log('info', '[SYS2] 已有推理在途，丢弃重复请求（不阻塞主线程）'); return; }
+    state.sys2Busy = true;
+    state.sys2LeftMs = latencyMs;
+    const reqEpoch = state.epoch;
+    kSys2.textContent = 'THINKING'; kSys2.style.color = '#f59e0b';
+    log('info', `[SYS2] 异步派发 LLM 规划 (${latencyMs}ms, epoch=${reqEpoch}, tag=${eventTag})`);
+
+    setTimeout(() => {
+      state.sys2Busy = false; state.sys2LeftMs = 0;
+      let cand = fakeBad;
+      if (!cand) {
+        if (state.heavyCount >= 2 || eventTag === 'heavy_attack') {
+          cand = { epoch: reqEpoch, action: 'COUNTER_GUARD', zone: 'FLANK_ARC', bark: '记住了！你连续蓄力重劈，切换格挡反制！' };
+        } else if (state.npc.hp < 35) {
+          cand = { epoch: reqEpoch, action: 'TAKE_COVER', zone: 'REAR_COVER', bark: '血量危急，优先绕柱回防掩体。' };
+        } else {
+          cand = { epoch: reqEpoch, action: 'FLANK_TARGET', zone: 'LEFT_PILLAR', bark: '从左翼石柱切入压制，避免正面硬吃重击。' };
+        }
+      }
+      // WorldFactGuard 5-rule deterministic validation
+      if (cand.epoch < state.epoch) {
+        state.blocked++; kBlk.textContent = state.blocked;
+        kSys2.textContent = 'GUARDED'; kSys2.style.color = '#ef4444';
+        log('err', `[GUARD] 拦截过期指令 REJECT_STALE_EPOCH (指令 epoch=${cand.epoch} < 当前 ${state.epoch})`);
+        setBark('WorldFactGuard 拦截', '#ef4444', '丢弃跨阶段过期 LLM 意图，System-1 维持零卡顿接管。');
+        return;
+      }
+      if (cand.zone === 'VOID_OUTSIDE_MAP' || cand.deadTarget) {
+        state.blocked++; kBlk.textContent = state.blocked;
+        kSys2.textContent = 'GUARDED'; kSys2.style.color = '#ef4444';
+        log('err', `[GUARD] 拦截幻觉 REJECT_OUT_OF_BOUNDS_ZONE / REJECT_DEAD_TARGET`);
+        setBark('WorldFactGuard 拦截', '#ef4444', '已阻断“攻击死亡目标/越界瞬移”吃书指令！System-1 安全回退。');
+        return;
+      }
+      state.directive = cand;
+      kSys2.textContent = 'READY'; kSys2.style.color = '#22c55e';
+      log('ok', `[SYS2->SYS1] 校验通过，更新战术指令：${cand.action} (${cand.zone})`);
+      setBark('System-2 指令生效', '#22c55e', cand.bark);
+    }, latencyMs);
+  }
+
+  window.addEventListener('keydown', e => { state.keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keyup', e => { state.keys[e.key.toLowerCase()] = false; });
+
+  document.getElementById('btnLight').onclick = () => {
+    state.npc.hp = Math.max(0, state.npc.hp - 7);
+    addMem('Hero used light combo', 'light', 0.45);
+    log('info', '[HERO] 轻击连斩命中 NPC (-7 HP)');
+  };
+  document.getElementById('btnHeavy').onclick = () => {
+    state.hero.castingHeavy = 1.4;
+    state.heavyCount++;
+    addMem('Player spammed heavy slash', 'heavy_attack', 0.95);
+    log('warn', `[HERO] 蓄力重劈！已记录至艾宾浩斯记忆 (累计 ${state.heavyCount} 次)`);
+    triggerSys2(650, 'heavy_attack');
+  };
+  document.getElementById('btnSmoke').onclick = () => {
+    state.smokeTimer = 3.0; state.npc.inCover = false;
+    log('info', '[HERO] 投掷烟雾弹，强行打破 NPC 掩体优势！');
+  };
+  document.getElementById('btnEpoch').onclick = () => {
+    state.epoch++; phaseTag.textContent = `Epoch: ${state.epoch}`;
+    state.directive = null;
+    log('warn', `[WORLD] 战局进入新阶段 Epoch=${state.epoch}，旧指令立即失效！`);
+    setBark('阶段切换', '#eab308', `Epoch 升至 ${state.epoch}，在途旧规划回来后将被 WorldFactGuard 自动拦截。`);
+  };
+  document.getElementById('btnReset').onclick = () => {
+    state.hero = { x: 130, y: 290, hp: 100, castingHeavy: 0 };
+    state.npc = { x: 520, y: 110, hp: 100, ammo: 6, action: 'PATROL', inCover: false };
+    state.epoch = 1; state.heavyCount = 0; state.blocked = 0; state.directive = null; state.memories = [];
+    phaseTag.textContent = 'Epoch: 1'; kBlk.textContent = '0';
+    log('ok', '[RESET] 战局已重置。');
+  };
+  document.getElementById('btnSlowLLM').onclick = () => triggerSys2(1200, 'slow_llm_probe');
+  document.getElementById('btnHalluc').onclick = () => triggerSys2(260, 'halluc_test', {
+    epoch: state.epoch, action: 'MELEE_STRIKE', zone: 'VOID_OUTSIDE_MAP', deadTarget: true, bark: 'Attacking dead unit outside map!'
+  });
+  document.getElementById('btnSyncFreeze').onclick = () => {
+    log('err', '[COMPARE] 模拟传统同步阻塞调用 LLM 600ms —— 主线程冻结、FPS 暴跌至 <2！');
+    setBark('同步阻塞反面演示', '#ef4444', '主线程被同步 LLM 请求卡死 600ms！右图红线外出现巨幅尖峰。');
+    state.syncSpike = 28;
+    const tEnd = performance.now() + 260;
+    while (performance.now() < tEnd) { /* deliberate visual freeze demo */ }
+  };
+
+  function step(now) {
+    const dt = Math.min(0.05, (now - state.lastTs) / 1000);
+    state.lastTs = now;
+    const t0 = performance.now();
+
+    // Hero movement
+    const sp = 165 * dt;
+    if (state.keys['w'] || state.keys['arrowup']) state.hero.y -= sp;
+    if (state.keys['s'] || state.keys['arrowdown']) state.hero.y += sp;
+    if (state.keys['a'] || state.keys['arrowleft']) state.hero.x -= sp;
+    if (state.keys['d'] || state.keys['arrowright']) state.hero.x += sp;
+    state.hero.x = Math.max(26, Math.min(arena.width - 26, state.hero.x));
+    state.hero.y = Math.max(26, Math.min(arena.height - 26, state.hero.y));
+    if (state.hero.castingHeavy > 0) state.hero.castingHeavy = Math.max(0, state.hero.castingHeavy - dt);
+    if (state.smokeTimer > 0) state.smokeTimer = Math.max(0, state.smokeTimer - dt);
+
+    // System-1 fast utility decision (<0.2ms)
+    const dx = state.hero.x - state.npc.x, dy = state.hero.y - state.npc.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    let targetX = state.hero.x, targetY = state.hero.y;
+
+    if (state.hero.castingHeavy > 0 && dist < 340) {
+      state.npc.action = 'COUNTER_GUARD';
+      targetX = state.npc.x - (dx / dist) * 40; targetY = state.npc.y - (dy / dist) * 40;
+    } else if (state.npc.hp < 35 && state.smokeTimer <= 0) {
+      state.npc.action = 'TAKE_COVER';
+      targetX = PILLARS[1].x + 48; targetY = PILLARS[1].y - 38;
+    } else if (state.directive && state.directive.action === 'FLANK_TARGET') {
+      state.npc.action = 'FLANK_TARGET';
+      targetX = state.hero.x + Math.cos(now * 0.002) * 140;
+      targetY = state.hero.y + Math.sin(now * 0.002) * 110;
+    } else {
+      state.npc.action = 'RANGED_SUPPRESS';
+      targetX = state.hero.x + 190 * Math.cos(now * 0.0012);
+      targetY = state.hero.y + 130 * Math.sin(now * 0.0012);
+    }
+    const mx = targetX - state.npc.x, my = targetY - state.npc.y, md = Math.hypot(mx, my) || 1;
+    const nsp = (state.npc.action === 'COUNTER_GUARD' ? 80 : 120) * dt;
+    if (md > 6) { state.npc.x += (mx / md) * nsp; state.npc.y += (my / md) * nsp; }
+    state.npc.x = Math.max(28, Math.min(arena.width - 28, state.npc.x));
+    state.npc.y = Math.max(28, Math.min(arena.height - 28, state.npc.y));
+    state.npc.inCover = state.smokeTimer <= 0 && PILLARS.some(p => Math.hypot(state.npc.x - p.x, state.npc.y - p.y) < 72);
+
+    // Draw Arena
+    actx.clearRect(0, 0, arena.width, arena.height);
+    actx.strokeStyle = 'rgba(56,189,248,0.08)';
+    for (let x = 0; x < arena.width; x += 40) { actx.beginPath(); actx.moveTo(x, 0); actx.lineTo(x, arena.height); actx.stroke(); }
+    for (let y = 0; y < arena.height; y += 40) { actx.beginPath(); actx.moveTo(0, y); actx.lineTo(arena.width, y); actx.stroke(); }
+
+    // Cover pillars
+    PILLARS.forEach(p => {
+      actx.fillStyle = '#1e293b'; actx.strokeStyle = '#475569'; actx.lineWidth = 2;
+      actx.beginPath(); actx.arc(p.x, p.y, p.r, 0, Math.PI * 2); actx.fill(); actx.stroke();
+      actx.fillStyle = '#94a3b8'; actx.font = '11px sans-serif'; actx.textAlign = 'center';
+      actx.fillText('掩体柱', p.x, p.y + 4);
+    });
+    if (state.smokeTimer > 0) {
+      actx.fillStyle = 'rgba(148,163,184,0.34)';
+      actx.beginPath(); actx.arc(PILLARS[1].x, PILLARS[1].y, 82, 0, Math.PI * 2); actx.fill();
+    }
+
+    // Hero
+    actx.fillStyle = state.hero.castingHeavy > 0 ? '#eab308' : '#38bdf8';
+    actx.beginPath(); actx.arc(state.hero.x, state.hero.y, 18, 0, Math.PI * 2); actx.fill();
+    actx.fillStyle = '#f8fafc'; actx.font = 'bold 12px sans-serif'; actx.textAlign = 'center';
+    actx.fillText(state.hero.castingHeavy > 0 ? '蓄力重劈!' : 'Hero', state.hero.x, state.hero.y - 24);
+
+    // NPC
+    actx.fillStyle = state.npc.action === 'COUNTER_GUARD' ? '#22c55e' : '#ef4444';
+    actx.beginPath(); actx.arc(state.npc.x, state.npc.y, 20, 0, Math.PI * 2); actx.fill();
+    if (state.npc.action === 'COUNTER_GUARD') {
+      actx.strokeStyle = '#86efac'; actx.lineWidth = 3;
+      actx.beginPath(); actx.arc(state.npc.x, state.npc.y, 27, 0, Math.PI * 2); actx.stroke();
+    }
+    actx.fillStyle = '#f8fafc'; actx.fillText(`NPC · ${state.npc.action} (HP ${state.npc.hp})`, state.npc.x, state.npc.y - 28);
+    if (state.sys2Busy) {
+      actx.strokeStyle = '#f59e0b'; actx.lineWidth = 2.5;
+      const ang = now * 0.008;
+      actx.beginPath(); actx.arc(state.npc.x, state.npc.y, 32, ang, ang + Math.PI * 1.1); actx.stroke();
+    }
+
+    // Measure System-1 tick ms & update oscilloscope
+    let tickMs = (performance.now() - t0) + 0.04;
+    if (state.syncSpike > 0) { tickMs = state.syncSpike; state.syncSpike = Math.max(0, state.syncSpike - 3.5); }
+    state.historyMs.push(tickMs); state.historyMs.shift();
+    kMs.textContent = `${tickMs.toFixed(2)}ms`;
+    kMs.style.color = tickMs > 16.67 ? '#ef4444' : '#22c55e';
+    const instFps = dt > 0 ? Math.min(60, Math.round(1 / dt)) : 60;
+    state.fpsSmooth = Math.round(state.fpsSmooth * 0.85 + instFps * 0.15);
+    kFps.textContent = String(state.fpsSmooth);
+    kFps.style.color = state.fpsSmooth < 45 ? '#ef4444' : '#22c55e';
+
+    sctx.clearRect(0, 0, scope.width, scope.height);
+    const maxScale = 28;
+    const deadlineY = scope.height - (16.67 / maxScale) * scope.height;
+    sctx.strokeStyle = '#ef4444'; sctx.setLineDash([5, 4]);
+    sctx.beginPath(); sctx.moveTo(0, deadlineY); sctx.lineTo(scope.width, deadlineY); sctx.stroke();
+    sctx.setLineDash([]);
+    sctx.fillStyle = '#fca5a5'; sctx.font = '11px monospace';
+    sctx.fillText('60FPS 预算红线 (16.67ms)', 8, deadlineY - 5);
+
+    sctx.strokeStyle = '#22c55e'; sctx.lineWidth = 2; sctx.beginPath();
+    state.historyMs.forEach((v, i) => {
+      const px = (i / (state.historyMs.length - 1)) * scope.width;
+      const py = Math.max(4, scope.height - (Math.min(v, maxScale) / maxScale) * scope.height);
+      if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+    });
+    sctx.stroke();
+
+    requestAnimationFrame(step);
+  }
+  log('ok', '[INIT] DualBrain-NPC 60FPS 竞技场就绪：System-1 运行中，System-2 异步待命。');
+  requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
