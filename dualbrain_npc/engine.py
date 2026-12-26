@@ -266,7 +266,9 @@ class UtilityStateTreeController:
                 0.96 if world.player_is_casting_heavy and dist <= 6.0 else 0.12
             ),
             ActionType.TAKE_COVER: (
-                0.92 * (1.0 - hp / 0.35) if hp < 0.35 else (0.18 if not world.in_cover else 0.05)
+                (0.65 + 0.30 * (1.0 - hp / 0.35))
+                if hp < 0.35 and not world.in_cover
+                else (0.18 if not world.in_cover else 0.05)
             ),
             ActionType.HEAL_ALLY: (
                 0.88 * (1.0 - cls._clamp01(world.ally_hp))
